@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Health & Hygiene</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--b:#0b5d8a;--g:#2e9e5b;--bg:#f2f8fb;--r:#c62828;--ink:#10222e}
+*{box-sizing:border-box}
+body{font:20px/1.55 'Noto Sans Telugu',system-ui,sans-serif;margin:0;color:var(--ink);background:var(--bg)}
+header{background:var(--b);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:5}
+header b{font-size:1.2em}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+nav a,nav button{color:#fff;background:#ffffff26;border:0;padding:8px 12px;border-radius:10px;text-decoration:none;font:inherit;font-size:.8em;cursor:pointer}
+nav a.on{background:#fff;color:var(--b);font-weight:700}
+#demo{background:#fff3c4;color:#5a4300;padding:8px 16px;font-size:.75em;border-bottom:2px solid #e0b400}
+main{max-width:1000px;margin:auto;padding:16px}
+.hero{background:linear-gradient(135deg,var(--b),var(--g));color:#fff;border-radius:20px;padding:34px 22px;margin-bottom:18px}
+.hero h1{margin:0 0 6px;font-size:2em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.big{display:flex;align-items:center;gap:14px;padding:24px 18px;border-radius:16px;background:#fff;border:3px solid var(--b);font-weight:700;font-size:1.1em;color:var(--b);text-decoration:none}
+.big span{font-size:1.8em}.big.e{background:var(--r);border-color:var(--r);color:#fff}
+.card{background:#fff;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 1px 5px #0002;overflow-x:auto}
+.btn{background:var(--g);color:#fff;border:0;padding:12px 20px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;min-height:52px;margin:4px 4px 4px 0;text-decoration:none;display:inline-block}
+.btn.b{background:var(--b)}.btn.r{background:var(--r)}.btn.o{background:#fff;color:var(--b);border:2px solid var(--b)}
+input,select,textarea{font:inherit;padding:12px;border:2px solid #7a98aa;border-radius:10px;width:100%;margin:4px 0 12px;background:#fff}
+label{font-weight:700;display:block}
+.tag{display:inline-block;padding:2px 12px;border-radius:99px;color:#fff;font-size:.8em;background:#777}
+.pending{background:#b36b00}.approved,.completed{background:var(--g)}.rejected{background:var(--r)}
+.reply{background:#e6f6ec;border-left:6px solid var(--g);padding:10px 14px;border-radius:8px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.8em}td,th{border-bottom:1px solid #ccd;padding:6px;text-align:left}
+iframe{width:100%;height:300px;border:0;border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stats div{background:#e8f2f8;border-radius:12px;padding:12px;text-align:center;font-size:.85em}.stats b{display:block;font-size:1.7em;color:var(--b)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:12px;display:none;z-index:9;max-width:90%}
+#toast.err{background:var(--r)}
+:focus-visible{outline:4px solid #f5a300}
+</style></head><body>
+<header><b id=brand></b><nav id="nav"></nav></header>
+<div id="demo"></div>
+<main id="app"></main><div id="toast"></div>
+<script>
+// ===== CONFIG: URL of YOUR backend that calls MSG91/Twilio (never put API keys here) =====
+const SMS_ENDPOINT='';
+const T={
+home:['హోమ్','Home'],people:['ప్రజల లాగిన్','People Login'],doctor:['డాక్టర్ లాగిన్','Doctor Login'],send:['ఆరోగ్య సమస్య పంపండి','Send Health Problem'],
+hosp:['దగ్గరలోని ఆసుపత్రులు','Nearby Hospitals'],emer:['అత్యవసర సహాయం','Emergency Help'],aware:['ఆరోగ్య సమాచారం','Health Awareness'],admin:['అడ్మిన్','Admin'],
+tag:['మీ ఊరి డాక్టర్, మీ భాషలో','Your village doctor, in your language'],place:['అప్పారావుపేట, మోడుగుగుంట – 534145, ఆంధ్రప్రదేశ్','Apparaopeta, Modugagunta – 534145, Andhra Pradesh'],
+reg:['కొత్తగా నమోదు','Register'],login:['లాగిన్','Login'],name:['పూర్తి పేరు','Full name'],mob:['మొబైల్ నంబర్ (10 అంకెలు)','Mobile number (10 digits)'],age:['వయసు','Age'],
+gen:['లింగం','Gender'],m:['పురుషుడు','Male'],f:['స్త్రీ','Female'],o:['ఇతర','Other'],vil:['ఊరు / ప్రాంతం','Village / Area'],addr:['పూర్తి చిరునామా','Full address'],
+emc:['అత్యవసర కాంటాక్ట్ నంబర్ (ఐచ్ఛికం)','Emergency contact (optional)'],optin:['SMS అలర్ట్‌లు కావాలి','Send me SMS alerts'],getotp:['OTP పంపండి','Send OTP'],
+otp:['OTP నమోదు చేయండి','Enter OTP'],verify:['నిర్ధారించండి','Verify'],out:['లాగౌట్','Logout'],sym:['మీ సమస్య చెప్పండి (తెలుగు లేదా ఇంగ్లీష్)','Describe your problem (Telugu or English)'],
+file:['రిపోర్ట్ / ఫోటో (చిన్నది, ఐచ్ఛికం)','Report / photo (small, optional)'],submit:['పంపండి','Submit'],pending:['పరిశీలనలో','Pending'],approved:['డాక్టర్ ఆమోదించారు','Approved'],
+rejected:['తిరస్కరించారు','Rejected'],completed:['పూర్తయింది','Completed'],reply:['డాక్టర్ సమాధానం','Doctor Reply'],myreq:['నా అభ్యర్థనలు','My requests'],none:['ఇంకా ఏమీ లేదు','Nothing yet'],
+user:['యూజర్ పేరు','Username'],pass:['పాస్‌వర్డ్','Password'],listen:['🔊 వినండి','🔊 Read aloud'],bad:['వివరాలు సరిచూడండి','Please check the details'],short:['సమస్యను కొంచెం వివరంగా రాయండి','Please describe the problem a little more'],
+sent:['మీ అభ్యర్థన డాక్టర్‌కు చేరింది','Your request reached the doctor'],big:['ఫైల్ 300KB కంటే చిన్నదిగా ఉండాలి','File must be under 300KB'],wrong:['తప్పు వివరాలు','Wrong details'],
+approve:['ఆమోదించి పంపండి','Approve & send reply'],reject:['తిరస్కరించండి','Reject'],done:['పూర్తయింది అని గుర్తించండి','Mark completed'],needreply:['ముందు సమాధానం రాయండి','Write a reply first'],
+sms:['నమస్కారం! మీ ఆరోగ్య సమస్యను డాక్టర్ పరిశీలించారు. మీకు సమాధానం అందుబాటులో ఉంది. దయచేసి ఆరోగ్యం & పరిశుభ్రత వెబ్‌సైట్ చూడండి.','Your health request has been reviewed by the doctor. Please visit Health & Hygiene to view the doctor\'s reply.'],
+mine:['నా లొకేషన్ వాడండి','Use my location'],srch:['ప్రాంతం వెతకండి','Search area'],load:['వెతుకుతోంది…','Searching…'],fail:['ఫలితాలు రాలేదు, మళ్లీ ప్రయత్నించండి','Could not load results, try again'],
+noloc:['లొకేషన్ అనుమతి ఇవ్వండి లేదా ప్రాంతం టైప్ చేయండి','Allow location or type an area'],dir:['దారి చూపు','Directions'],nl:['నంబర్ లేదు','Phone not listed'],km:['కి.మీ','km'],
+nonum:['ఆసుపత్రులు కనబడలేదు','No hospitals found'],src:['సమాచారం: OpenStreetMap. ఫోన్ కాల్ చేసి నిర్ధారించుకోండి.','Data: OpenStreetMap. Please call to confirm.'],
+c108:['108 అంబులెన్స్','108 Ambulance'],c112:['112 అత్యవసర సేవ','112 Emergency'],emnote:['ఇది అత్యవసర వైద్య సేవకు ప్రత్యామ్నాయం కాదు. ప్రాణాపాయం అయితే వెంటనే 108 / 112 కి కాల్ చేయండి.','This website is not a replacement for emergency services. In a life-threatening case call 108 / 112 immediately.'],
+mye:['మీ అత్యవసర కాంటాక్ట్','Your emergency contact'],ann:['ప్రకటనలు','Announcements'],rx:['మందుల చీటీ (డాక్టర్ ప్రిస్క్రిప్షన్)','Doctor Prescription'],rxph:['మందు – మోతాదు – ఎన్ని రోజులు (ప్రతి మందు ఒక లైన్‌లో)','Medicine – dose – days (one medicine per line)'],prn:['🖨️ ప్రింట్','🖨️ Print'],
+gps:['నా GPS లొకేషన్ షేర్ చేయండి','Share my GPS location'],gpsnote:['మీ అంగీకారంతోనే. డాక్టర్‌కు, అడ్మిన్‌కు మాత్రమే సుమారు లొకేషన్ కనిపిస్తుంది. ఇంటి ఖచ్చితమైన చిరునామా బయటకు రాదు.','Only with your consent. Only the doctor and admin see an approximate location. Your exact home address is never public.'],
+gpsoff:['షేరింగ్ ఆపండి','Stop sharing'],gpsok:['లొకేషన్ సేవ్ అయింది','Location saved'],sos:['నా లొకేషన్ SMS తో పంపండి','Send my location by SMS'],
+brand:['ఆరోగ్యం & పరిశుభ్రత','Health & Hygiene'],
+demo:['డెమో మోడ్: సమాచారం ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతుంది. SMS నిజంగా వెళ్లవు (అడ్మిన్‌లో SMS అవుట్‌బాక్స్ చూడండి). నిజమైన SMS కోసం స్క్రిప్ట్‌లో SMS_ENDPOINT సెట్ చేయండి.','DEMO MODE: data is saved only in this browser and SMS messages are NOT really sent (see the SMS outbox in Admin). To enable real SMS, set SMS_ENDPOINT in the script.'],
+otpsms:['మీ ఆరోగ్యం & పరిశుభ్రత OTP: ','Your Health & Hygiene OTP is '],newreq:['కొత్త ఆరోగ్య అభ్యర్థన: ','New health request from '],dup:['ఇప్పటికే నమోదైంది – లాగిన్ చేయండి','Already registered – please login'],
+demootp:['డెమో OTP: ','DEMO OTP: '],adminlogin:['అడ్మిన్ లాగిన్','Admin Login'],demolog:['డెమో: ','Demo: '],
+s_pat:['రోగులు','Patients'],s_new:['కొత్త / పరిశీలనలో','New / Pending'],s_app:['ఆమోదించినవి','Approved'],s_rep:['సమాధానం ఇచ్చినవి','Replied'],
+s_users:['వినియోగదారులు','Users'],s_docs:['డాక్టర్లు','Doctors'],s_reqs:['అభ్యర్థనలు','Requests'],
+announce:['ప్రకటన (SMS అలర్ట్ కావాలన్న వారికి SMS వెళ్తుంది)','Announcement (SMS to users who opted in)'],pub:['ప్రచురించండి','Publish'],
+adddoc:['డాక్టర్‌ను చేర్చండి','Add doctor'],dname:['డాక్టర్ పేరు','Doctor name'],dpass:['పాస్‌వర్డ్ (6+ అక్షరాలు)','Password (6+ characters)'],dmob:['SMS కోసం మొబైల్ నంబర్','Mobile for SMS'],add:['చేర్చండి','Add'],
+areastat:['ప్రాంతాల వారీగా వినియోగదారులు','Area-wise users'],cmap:['సమాజ మ్యాప్ (అంగీకరించిన వారు మాత్రమే, సుమారు 1 కి.మీ, పేర్లు లేవు)','Community map (only users who consented, ~1 km accuracy, no names)'],mapl:['మ్యాప్','map'],
+smsbox:['SMS అవుట్‌బాక్స్','SMS outbox'],fillf:['పేరు, యూజర్ పేరు, 6+ అక్షరాల పాస్‌వర్డ్ ఇవ్వండి','Fill name, username and a 6+ character password'],uexist:['ఈ యూజర్ పేరు ఇప్పటికే ఉంది','Username already exists'],delq:['ఈ వినియోగదారుని తొలగించాలా?','Delete this user?'],
+rxt:['ప్రిస్క్రిప్షన్','Prescription'],rxfoot:['డాక్టర్ ఇచ్చిన సాధారణ ఆరోగ్య సలహా. అత్యవసరమైతే 108 / 112 కి కాల్ చేయండి.','General guidance by the doctor. In an emergency call 108 / 112.'],
+pt:['రోగి','Patient'],st:['స్థితి','Status']};
+const A=[['వ్యక్తిగత శుభ్రత','Personal Hygiene','రోజూ స్నానం చేయండి. గోర్లు కత్తిరించండి. శుభ్రమైన బట్టలు వేసుకోండి.','Bathe daily, trim nails and wear clean clothes.'],
+['చేతులు కడగడం','Hand Washing','తినే ముందు, టాయిలెట్ తర్వాత సబ్బుతో 20 సెకన్లు చేతులు కడగండి.','Wash hands with soap for 20 seconds before eating and after the toilet.'],
+['సురక్షిత తాగునీరు','Safe Drinking Water','నీటిని మరిగించి చల్లార్చి తాగండి. మూత ఉన్న శుభ్రమైన పాత్రలో ఉంచండి.','Boil and cool water before drinking. Store it in a clean, covered pot.'],
+['ఆహార భద్రత','Food Safety','వేడిగా వండిన ఆహారం తినండి. కూరగాయలు కడగండి. ఈగలు వాలకుండా మూత పెట్టండి.','Eat freshly cooked food, wash vegetables and cover food to keep flies away.'],
+['శుభ్రమైన పరిసరాలు','Clean Environment','ఇంటి చుట్టూ నీరు నిలవనివ్వకండి. దోమలు పెరుగుతాయి.','Do not let water stand around the house; mosquitoes breed there.'],
+['పారిశుధ్యం','Proper Sanitation','టాయిలెట్ వాడండి. బహిరంగ ప్రదేశాల్లో మల విసర్జన వద్దు.','Use a toilet. Do not defecate in the open.'],
+['సాధారణ జబ్బుల నివారణ','Preventing Common Infections','దగ్గేటప్పుడు నోరు కప్పుకోండి. జ్వరం తగ్గకపోతే డాక్టర్‌ను కలవండి.','Cover your mouth when coughing. See a doctor if fever does not go down.'],
+['చెత్త నిర్వహణ','Waste Disposal','తడి చెత్త, పొడి చెత్త వేరు చేయండి. చెత్తను కాల్చకండి.','Separate wet and dry waste. Do not burn garbage.']];
+let L=localStorage.L||'te',me=JSON.parse(sessionStorage.me||'null'),otp=null,pend=null,mode='reg';
+const DB=JSON.parse(localStorage.sc||'null')||{users:[],req:[],ann:[],sms:[],n:1,staff:[{r:'doctor',u:'doctor',p:'doctor123',n:'Demo Doctor',ph:''},{r:'admin',u:'admin',p:'admin123',n:'Admin'}]};
+const save=()=>localStorage.sc=JSON.stringify(DB),$=q=>document.querySelector(q),t=k=>T[k][L=='te'?0:1];
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),usr=()=>DB.users.find(u=>u.id==me.id);
+function toast(m,err){const x=$('#toast');x.textContent=m;x.className=err?'err':'';x.style.display='block';setTimeout(()=>x.style.display='none',3500)}
+function sms(to,msg){DB.sms.unshift({to,msg,at:new Date().toLocaleString(),st:SMS_ENDPOINT?'sent to gateway':'DEMO – not really sent'});
+ if(SMS_ENDPOINT)fetch(SMS_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,msg})}).catch(()=>{});save()}
+const hav=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+function say(){speechSynthesis.cancel();if(!speechSynthesis.getVoices().some(v=>v.lang.startsWith(L)))toast(L=='te'?'ఈ ఫోన్‌లో తెలుగు వాయిస్ లేకపోవచ్చు':'No voice for this language may be installed',1);
+ const u=new SpeechSynthesisUtterance($('#app').innerText);u.lang=L=='te'?'te-IN':'en-IN';speechSynthesis.speak(u)}
+function gpsOn(){if(!confirm(t('gpsnote')))return;if(!navigator.geolocation)return toast(t('noloc'),1);
+ navigator.geolocation.getCurrentPosition(p=>{usr().loc={lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2),at:new Date().toLocaleString()};save();toast(t('gpsok'));go()},()=>toast(t('noloc'),1))}
+function gpsOff(){delete usr().loc;save();go()}
+function sos(){if(!navigator.geolocation)return toast(t('noloc'),1);navigator.geolocation.getCurrentPosition(p=>{const u=me&&me.r=='user'?usr():{};
+ location.href='sms:'+(u.ec||'')+'?body='+encodeURIComponent('I need help. My location: https://www.google.com/maps?q='+p.coords.latitude+','+p.coords.longitude)},()=>toast(t('noloc'),1))}
+function prn(id){const r=DB.req.find(x=>x.id==id),u=DB.users.find(x=>x.id==r.uid)||{},w=open('');if(!w)return;
+ w.document.write('<title>'+e(t('rxt'))+'</title><body style="font:18px sans-serif;padding:30px"><h2>'+e(t('brand'))+' – '+e(t('rxt'))+'</h2><p>'+e(u.name)+', '+e(u.age)+'<br>'+e(r.at)+'</p><pre style="font:inherit;white-space:pre-wrap">'+e(r.rx)+'</pre><p><small>'+e(t('rxfoot'))+'</small></p>');w.document.close();w.print()}
+function out(){me=null;sessionStorage.removeItem('me');location.hash='#/home';go()}
+const badge=s=>`<span class="tag ${s}">${t(s)}</span>`;
+const reqCard=r=>`<div class=card><small>${e(r.at)}</small> ${badge(r.st)}<p>${e(r.txt)}</p>${r.fn?`<small>📎 ${e(r.fn)}</small>`:''}${r.reply?`<div class=reply><b>${t('reply')}:</b><br>${e(r.reply)}</div>`:''}${r.rx?`<div class=reply style="background:#eaf2fb;border-color:var(--b)"><b>💊 ${t('rx')}:</b><br>${e(r.rx).replace(/\n/g,'<br>')}<br><button class="btn o" onclick="prn(${r.id})">${t('prn')}</button></div>`:''}</div>`;
+const staffForm=r=>`<div class=card><h2>${r=='admin'?t('adminlogin'):t('doctor')}</h2><label>${t('user')}</label><input id=su><label>${t('pass')}</label><input id=sp type=password><button class=btn onclick="sl('${r}')">${t('login')}</button><p><small>${t('demolog')}${r} / ${r}123</small></p></div>`;
+function sl(r){const i=DB.staff.findIndex(x=>x.r==r&&x.u==$('#su').value.trim()&&x.p==$('#sp').value);if(i<0)return toast(t('wrong'),1);me={r,id:i};sessionStorage.me=JSON.stringify(me);go()}
+function otpStart(kind,d,mobile){const a=new Uint32Array(1);crypto.getRandomValues(a);otp=String(100000+a[0]%900000);pend={kind,d};sms(mobile,t('otpsms')+otp);go()}
+function reg(){const v=id=>$('#'+id).value.trim(),d={name:v('fn'),m:v('fm'),age:+v('fa'),g:v('fg'),vil:v('fv'),ad:v('fd'),ec:v('fe'),opt:$('#fo').checked};
+ if(d.name.length<2||!/^[6-9]\d{9}$/.test(d.m)||!(d.age>0&&d.age<121)||!d.vil||d.ad.length<5||(d.ec&&!/^\d{10}$/.test(d.ec)))return toast(t('bad'),1);
+ if(DB.users.some(u=>u.m==d.m))return toast(t('dup'),1);otpStart('reg',d,d.m)}
+function lg(){const m=$('#lm').value.trim(),u=DB.users.find(x=>x.m==m);if(!u)return toast(t('wrong'),1);otpStart('login',{id:u.id},m)}
+function ver(){if($('#ov').value.trim()!==otp)return toast(t('wrong'),1);
+ if(pend.kind=='reg'){pend.d.id=DB.n++;DB.users.push(pend.d);save();me={r:'user',id:pend.d.id}}else me={r:'user',id:pend.d.id};
+ sessionStorage.me=JSON.stringify(me);otp=pend=null;go()}
+function sub(){const x=$('#sx').value.trim(),f=$('#sf').files[0];if(x.length<5)return toast(t('short'),1);
+ const fin=d=>{DB.req.unshift({id:DB.n++,uid:me.id,txt:x,fn:f?f.name:'',d,st:'pending',reply:'',at:new Date().toLocaleString()});
+  const dc=DB.staff.find(s=>s.r=='doctor');sms(dc&&dc.ph||'(doctor – no number set)',t('newreq')+usr().name);save();toast(t('sent'));location.hash='#/people'};
+ if(!f)return fin('');if(f.size>3e5)return toast(t('big'),1);const R=new FileReader();R.onload=()=>fin(R.result);R.readAsDataURL(f)}
+function act(id,s){if(!me||me.r!='doctor')return;const r=DB.req.find(x=>x.id==id),tx=$('#rp'+id).value.trim();
+ if(s!='completed'&&!tx)return toast(t('needreply'),1);r.st=s;if(tx)r.reply=tx;r.rx=$('#rx'+id).value.trim();save();
+ if(s!='completed'){const u=DB.users.find(x=>x.id==r.uid);if(u)sms(u.m,t('sms'))}go()}
+function ann(){if(!me||me.r!='admin')return;const x=$('#an').value.trim();if(!x)return;DB.ann.unshift({x,at:new Date().toLocaleDateString()});
+ DB.users.filter(u=>u.opt).forEach(u=>sms(u.m,x));save();go()}
+function addDoc(){const v=id=>$('#'+id).value.trim();if(!v('dn')||v('du').length<3||$('#dp').value.length<6)return toast(t('fillf'),1);
+ if(DB.staff.some(s=>s.u==v('du')))return toast(t('uexist'),1);DB.staff.push({r:'doctor',u:v('du'),p:$('#dp').value,n:v('dn'),ph:v('dm')});save();go()}
+function delU(id){if(confirm(t('delq'))){DB.users=DB.users.filter(u=>u.id!=id);save();go()}}
+async function find(lat,lon){const r=$('#hres');r.innerHTML='⏳ '+t('load');
+ try{const q=`[out:json][timeout:25];nwr(around:15000,${lat},${lon})[amenity~"^(hospital|clinic)$"];out center 40;`;
+  const j=await(await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)})).json();
+  const hs=j.elements.map(x=>{const g=x.tags||{},la=x.lat??x.center?.lat,lo=x.lon??x.center?.lon;return{n:g.name,la,lo,ph:g.phone||g['contact:phone'],ad:[g['addr:street'],g['addr:city']||g['addr:suburb']].filter(Boolean).join(', '),d:hav(lat,lon,la,lo)}}).filter(h=>h.n&&h.la).sort((a,b)=>a.d-b.d).slice(0,10);
+  r.innerHTML=`<iframe title=map src="https://www.openstreetmap.org/export/embed.html?bbox=${lon-.15},${lat-.15},${lon+.15},${lat+.15}&layer=mapnik&marker=${lat},${lon}"></iframe>`+
+  (hs.length?hs.map(h=>`<div class=card><b>🏥 ${e(h.n)}</b><br>${e(h.ad)||'—'}<br>📞 ${h.ph?`<a href="tel:${e(h.ph)}">${e(h.ph)}</a>`:t('nl')} · ${h.d.toFixed(1)} ${t('km')}<br><a class="btn b" href="https://www.google.com/maps/dir/?api=1&destination=${h.la},${h.lo}" target=_blank rel=noopener>🧭 ${t('dir')}</a></div>`).join(''):`<p>${t('nonum')}</p>`)+`<small>${t('src')}</small>`}
+ catch(x){r.innerHTML=t('fail')}}
+const geo=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>find(p.coords.latitude,p.coords.longitude),()=>toast(t('noloc'),1)):toast(t('noloc'),1);
+async function area(){try{const j=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent($('#ar').value))).json();j[0]?find(+j[0].lat,+j[0].lon):toast(t('nonum'),1)}catch(x){toast(t('fail'),1)}}
+const dash=()=>{const u=usr();return`<div class=card><h2>👤 ${e(u.name)}</h2><a class=btn href="#/send">✍️ ${t('send')}</a><a class="btn b" href="#/hosp">🏥 ${t('hosp')}</a><button class="btn o" onclick="out()">${t('out')}</button></div><div class=card><h3>📍 GPS</h3><small>${t('gpsnote')}</small><br>${u.loc?`✅ ${u.loc.lat}, ${u.loc.lon} (${e(u.loc.at)})<br><button class="btn r" onclick="gpsOff()">${t('gpsoff')}</button>`:''}<button class=btn onclick="gpsOn()">${t('gps')}</button></div><h2>${t('myreq')}</h2>${DB.req.filter(r=>r.uid==u.id).map(reqCard).join('')||`<p>${t('none')}</p>`}`};
+const V={
+home:()=>`<section class=hero><h1>${L=='te'?'ఆరోగ్యం & పరిశుభ్రత':'Health & Hygiene'}</h1><p>${t('tag')}</p><p>📍 ${t('place')}</p></section><div class=grid>${[['people','👤'],['doctor','🩺'],['send','✍️'],['hosp','🏥'],['emer','🚑'],['aware','💧']].map(([k,i])=>`<a class="big ${k=='emer'?'e':''}" href="#/${k}"><span>${i}</span>${t(k)}</a>`).join('')}</div>`,
+people:()=>{if(me&&me.r=='user')return dash();
+ if(pend)return`<div class=card><h2>${t('otp')}</h2><p style="background:#fff3c4;padding:8px;border-radius:8px">${SMS_ENDPOINT?'':t('demootp')+'<b>'+otp+'</b>'}</p><input id=ov inputmode=numeric maxlength=6><button class=btn onclick="ver()">${t('verify')}</button></div>`;
+ return`<div class=card><button class="btn ${mode=='reg'?'':'o'}" onclick="mode='reg';go()">${t('reg')}</button><button class="btn ${mode=='reg'?'o':''}" onclick="mode='login';go()">${t('login')}</button>`+(mode=='reg'?
+ `<label>${t('name')}</label><input id=fn><label>${t('mob')}</label><input id=fm inputmode=numeric maxlength=10><label>${t('age')}</label><input id=fa type=number min=1 max=120><label>${t('gen')}</label><select id=fg><option value=m>${t('m')}<option value=f>${t('f')}<option value=o>${t('o')}</select><label>${t('vil')}</label><input id=fv value="Apparaopeta"><label>${t('addr')}</label><textarea id=fd rows=2></textarea><label>${t('emc')}</label><input id=fe inputmode=numeric maxlength=10><label><input id=fo type=checkbox checked style="width:auto"> ${t('optin')}</label><button class=btn onclick="reg()">${t('getotp')}</button>`
+ :`<label>${t('mob')}</label><input id=lm inputmode=numeric maxlength=10><button class=btn onclick="lg()">${t('getotp')}</button>`)+`</div>`},
+send:()=>{if(!(me&&me.r=='user')){setTimeout(()=>toast(t('people'),1));return V.people()}
+ return`<div class=card><h2>✍️ ${t('send')}</h2><label>${t('sym')}</label><textarea id=sx rows=5></textarea><label>${t('file')}</label><input id=sf type=file accept="image/*,.pdf"><button class=btn onclick="sub()">${t('submit')}</button></div>`},
+doctor:()=>{if(!(me&&me.r=='doctor'))return staffForm('doctor');const R=DB.req,c=s=>R.filter(r=>r.st==s).length;
+ return`<div class=card><h2>🩺 ${e(DB.staff[me.id].n)}</h2><button class="btn o" onclick="out()">${t('out')}</button></div><div class=stats><div><b>${DB.users.length}</b>${t('s_pat')}</div><div><b>${c('pending')}</b>${t('s_new')}</div><div><b>${c('approved')}</b>${t('s_app')}</div><div><b>${R.filter(r=>r.reply).length}</b>${t('s_rep')}</div></div>`+
+ (R.map(r=>{const u=DB.users.find(x=>x.id==r.uid)||{};return`<div class=card><b>${t('pt')}: ${e(u.name)}</b>, ${e(u.age)}, ${e(T[u.g]?t(u.g):u.g)}<br>📍 ${e(u.vil)} · ${e(u.ad)} · 📞 ${e(u.m)}${u.loc?` · <a href="https://www.google.com/maps?q=${u.loc.lat},${u.loc.lon}" target=_blank rel=noopener>📍 GPS (~1 km)</a>`:''} ${badge(r.st)}<p>${e(r.txt)}</p>${r.d?`<a href="${r.d}" download="${e(r.fn)}">📎 ${e(r.fn)}</a>`:''}<textarea id=rp${r.id} rows=3 placeholder="${t('reply')}">${e(r.reply)}</textarea><label>💊 ${t('rx')}</label><textarea id=rx${r.id} rows=3 placeholder="${t('rxph')}">${e(r.rx)}</textarea><button class=btn onclick="act(${r.id},'approved')">${t('approve')}</button><button class="btn r" onclick="act(${r.id},'rejected')">${t('reject')}</button><button class="btn b" onclick="act(${r.id},'completed')">${t('done')}</button></div>`}).join('')||`<p>${t('none')}</p>`)},
+admin:()=>{if(!(me&&me.r=='admin'))return staffForm('admin');const by={};DB.users.forEach(u=>by[u.vil]=(by[u.vil]||0)+1);
+ return`<div class=card><h2>${t('admin')}</h2><button class="btn o" onclick="out()">${t('out')}</button></div><div class=stats><div><b>${DB.users.length}</b>${t('s_users')}</div><div><b>${DB.staff.filter(s=>s.r=='doctor').length}</b>${t('s_docs')}</div><div><b>${DB.req.length}</b>${t('s_reqs')}</div><div><b>${DB.req.filter(r=>r.st=='pending').length}</b>${t('pending')}</div></div>
+ <div class=card><h3>${t('announce')}</h3><textarea id=an rows=2></textarea><button class=btn onclick="ann()">${t('pub')}</button></div>
+ <div class=card><h3>${t('adddoc')}</h3><input id=dn placeholder="${t('dname')}"><input id=du placeholder="${t('user')}"><input id=dp type=password placeholder="${t('dpass')}"><input id=dm placeholder="${t('dmob')}"><button class=btn onclick="addDoc()">${t('add')}</button></div>
+ <div class=card><h3>${t('areastat')}</h3>${Object.entries(by).map(([k,v])=>e(k)+': '+v).join('<br>')||'—'}</div>
+ <div class=card><h3>${t('cmap')}</h3>${DB.users.filter(u=>u.loc).map(u=>e(u.vil)+': <a href="https://www.google.com/maps?q='+u.loc.lat+','+u.loc.lon+'" target=_blank rel=noopener>'+t('mapl')+'</a>').join('<br>')||'—'}</div><div class=card><h3>${t('s_users')}</h3><table>${DB.users.map(u=>`<tr><td>${e(u.name)}</td><td>${e(u.vil)}</td><td>${e(u.m)}</td><td><button onclick="delU(${u.id})">✖</button></td></tr>`).join('')}</table></div>
+ <div class=card><h3>${t('smsbox')}</h3><table>${DB.sms.slice(0,30).map(s=>`<tr><td>${e(s.at)}</td><td>${e(s.to)}</td><td>${e(s.msg)}</td><td>${e(s.st)}</td></tr>`).join('')}</table></div>`},
+hosp:()=>`<div class=card><h2>🏥 ${t('hosp')}</h2><button class=btn onclick="geo()">📍 ${t('mine')}</button><label>${t('vil')}</label><input id=ar value="Modugagunta, Andhra Pradesh"><button class="btn b" onclick="area()">🔎 ${t('srch')}</button></div><div id=hres></div>`,
+emer:()=>`<div class=grid><a class="big e" href="tel:108"><span>🚑</span>${t('c108')}</a><a class="big e" href="tel:112"><span>📞</span>${t('c112')}</a><a class=big href="#/hosp"><span>🏥</span>${t('hosp')}</a></div>${me&&me.r=='user'&&usr().ec?`<div class=card>${t('mye')}: <a href="tel:${e(usr().ec)}">${e(usr().ec)}</a></div>`:''}<div class=card><button class="btn r" onclick="sos()">📍 ${t('sos')}</button><br><b>⚠️ ${t('emnote')}</b></div>`,
+aware:()=>(DB.ann.length?`<div class=card><h3>📢 ${t('ann')}</h3>${DB.ann.map(a=>`<p>${e(a.at)}: ${e(a.x)}</p>`).join('')}</div>`:'')+`<div class=grid>${A.map((a,i)=>`<div class=card><h3>${['🧼','🙌','💧','🍛','🌿','🚽','🤧','🗑️'][i]} ${L=='te'?a[0]:a[1]}</h3>${L=='te'?a[2]:a[3]}</div>`).join('')}</div>`};
+function go(){const h=location.hash.slice(2)||'home';$('#app').innerHTML=(V[h]||V.home)();document.documentElement.lang=L;$('#brand').textContent='🩺 '+t('brand');$('#demo').textContent=t('demo');document.title=t('brand');
+ $('#nav').innerHTML=['home','people','doctor','hosp','emer','aware','admin'].map(k=>`<a href="#/${k}" class="${k==h?'on':''}">${t(k)}</a>`).join('')+`<button onclick="L=L=='te'?'en':'te';localStorage.L=L;go()">${L=='te'?'English':'తెలుగు'}</button><button onclick="say()">${t('listen')}</button>`;scrollTo(0,0)}
+addEventListener('hashchange',go);go();
+</script></body></html>
